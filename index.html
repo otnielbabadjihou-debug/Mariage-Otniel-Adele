@@ -112,8 +112,17 @@
     .btn-map { display: inline-block; margin-top: 22px; padding: 11px 24px; border: 1px solid var(--primary); color: var(--primary); font-size: 11px; text-transform: uppercase; letter-spacing: 2px; font-weight: 600; transition: .3s; }
     .btn-map:hover { background: var(--primary); color: white; }
     .gallery-subtitle { text-align: center; font-family: 'Cormorant Garamond',serif; font-size: 22px; font-style: italic; color: #78695c; margin-top: -25px; margin-bottom: 35px; }
-    .gallery-photo { max-width: 850px; margin: auto; }
-    .gallery-photo img { display: block; width: 100%; max-height: 620px; object-fit: cover; border-radius: 5px; box-shadow: 0 8px 25px rgba(0,0,0,.08); }
+    .gallery-carousel { max-width: 900px; margin: auto; position: relative; padding: 0 55px; }
+    .gallery-viewport { overflow: hidden; border-radius: 6px; }
+    .gallery-track { display: flex; transition: transform .45s ease; will-change: transform; }
+    .gallery-slide { flex: 0 0 100%; min-width: 100%; margin: 0; }
+    .gallery-slide img { display: block; width: 100%; height: min(65vw, 560px); min-height: 260px; object-fit: contain; background: #e8dfd4; }
+    .gallery-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255,255,255,.94); color: var(--primary); font-size: 19px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.16); }
+    .gallery-btn:hover { background: var(--primary); color: white; }
+    .gallery-prev { left: 0; }
+    .gallery-next { right: 0; }
+    .gallery-counter { text-align: center; margin-top: 18px; color: var(--primary); font-size: 12px; letter-spacing: 3px; font-weight: 600; }
+    .gallery-hint { text-align: center; color: #78695c; font-size: 11px; margin-top: 6px; }
     .info-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 25px; }
     .info-card { background: white; padding: 35px 25px; text-align: center; border-radius: 4px; box-shadow: 0 8px 25px rgba(0,0,0,.04); }
     .info-icon { font-size: 30px; margin-bottom: 15px; }
@@ -214,11 +223,27 @@
     </div>
   </section>
 
-  <section class="section gallery-section">
+  <section class="section gallery-section" id="galerie">
     <div class="container">
       <div class="section-title"><span>Un peu de nous</span><h2>Notre galerie</h2><div class="ornament">✧</div></div>
       <p class="gallery-subtitle">Quelques instants à partager avec vous</p>
-      <div class="gallery-photo"><img src="photo1.JPG" alt="Otniel et Adèle" loading="lazy"></div>
+
+      <div class="gallery-carousel" aria-label="Galerie photos du mariage">
+        <button class="gallery-btn gallery-prev" type="button" aria-label="Photo précédente">&#10094;</button>
+        <div class="gallery-viewport">
+          <div class="gallery-track" id="galleryTrack">
+            <figure class="gallery-slide"><img src="photo1.JPG" alt="Photo 1 - Otniel et Adèle" loading="lazy"></figure>
+            <figure class="gallery-slide"><img src="photo2.JPG" alt="Photo 2 - Otniel et Adèle" loading="lazy"></figure>
+            <figure class="gallery-slide"><img src="photo3.JPG" alt="Photo 3 - Otniel et Adèle" loading="lazy"></figure>
+            <figure class="gallery-slide"><img src="photo4.JPG" alt="Photo 4 - Otniel et Adèle" loading="lazy"></figure>
+            <figure class="gallery-slide"><img src="photo5.JPG" alt="Photo 5 - Otniel et Adèle" loading="lazy"></figure>
+            <figure class="gallery-slide"><img src="photo6.JPG" alt="Photo 6 - Otniel et Adèle" loading="lazy"></figure>
+          </div>
+        </div>
+        <button class="gallery-btn gallery-next" type="button" aria-label="Photo suivante">&#10095;</button>
+      </div>
+      <p class="gallery-counter" id="galleryCounter" aria-live="polite">1 / 6</p>
+      <p class="gallery-hint">Utilisez les flèches pour faire défiler les photos</p>
     </div>
   </section>
 
@@ -278,6 +303,38 @@
 
     updateCountdown();
     setInterval(updateCountdown, 1000);
+
+    // Galerie : navigation entre les 6 photos.
+    const galleryTrack = document.getElementById("galleryTrack");
+    const galleryCounter = document.getElementById("galleryCounter");
+    const gallerySlides = galleryTrack ? Array.from(galleryTrack.children) : [];
+    const previousPhoto = document.querySelector(".gallery-prev");
+    const nextPhoto = document.querySelector(".gallery-next");
+    let currentPhoto = 0;
+
+    function showPhoto(index) {
+      if (!gallerySlides.length) return;
+      currentPhoto = (index + gallerySlides.length) % gallerySlides.length;
+      galleryTrack.style.transform = `translateX(-${currentPhoto * 100}%)`;
+      galleryCounter.textContent = `${currentPhoto + 1} / ${gallerySlides.length}`;
+    }
+
+    previousPhoto?.addEventListener("click", () => showPhoto(currentPhoto - 1));
+    nextPhoto?.addEventListener("click", () => showPhoto(currentPhoto + 1));
+
+    // Défilement tactile sur téléphone et tablette.
+    let touchStartX = 0;
+    const galleryViewport = document.querySelector(".gallery-viewport");
+    galleryViewport?.addEventListener("touchstart", event => {
+      touchStartX = event.changedTouches[0].screenX;
+    }, { passive: true });
+    galleryViewport?.addEventListener("touchend", event => {
+      const touchEndX = event.changedTouches[0].screenX;
+      const difference = touchStartX - touchEndX;
+      if (Math.abs(difference) > 45) {
+        showPhoto(currentPhoto + (difference > 0 ? 1 : -1));
+      }
+    }, { passive: true });
   </script>
 </body>
 </html>
